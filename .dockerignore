@@ -1,0 +1,7 @@
+.git
+.verba.db
+.verba.db-*
+.tts-cache
+.venv
+__pycache__
+tests

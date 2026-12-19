@@ -1,0 +1,18 @@
+# Render 免费部署：Web 服务跑本站，账号数据放 Neon 免费 Postgres。
+# 部署时在 Render 控制台填 DATABASE_URL（Neon 的 pooled 连接串）。
+# 自己注册好账号后，把 VERBA_ALLOW_REGISTER 改成 "0" 关闭开放注册。
+services:
+  - type: web
+    name: verba
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: VERBA_ALLOW_REGISTER
+        value: "1"
+      - key: VERBA_COOKIE_SECURE
+        value: "1"

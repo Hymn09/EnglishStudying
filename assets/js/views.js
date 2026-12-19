@@ -1787,13 +1787,24 @@
           </div>
         </div>
 
+        <div class="card pad col-12" data-auth-card>
+          <div class="sub-title" style="margin-top:0">账号</div>
+          <div class="set-row" style="border-bottom:0;padding-bottom:0">
+            <div><b>${esc((window.__VERBA_USER__ && window.__VERBA_USER__.username) || '')}</b><div class="set-desc">当前登录账号。学习进度会同步到服务器，换设备登录同一账号即可继续。</div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn ghost sm" data-auth-action="change-password">修改密码</button>
+              <button type="button" class="btn ghost sm" data-auth-action="logout">退出登录</button>
+            </div>
+          </div>
+        </div>
+
         <div class="card pad col-12">
           <div class="sub-title" style="margin-top:0">学习记录</div>
           <div class="set-row" style="border-bottom:0;padding-bottom:0">
             <div><b>重置全部进度</b><div class="set-desc">清空已学单词、错题、训练记录和统计数据；偏好设置会保留。</div></div>
             <button type="button" class="btn ghost sm" id="resetAll">${icon('refresh')}重置进度</button>
           </div>
-          <div class="set-note">数据只保存在本机浏览器（localStorage），不上传服务器。换浏览器或清除站点数据后，记录不会跟过去。</div>
+          <div class="set-note">进度保存在你的账号下并同步到服务器；同一浏览器切换账号时，每人的记录互不影响。</div>
         </div>
       </div>`;
   });

@@ -71,4 +71,26 @@ python3 server.py --host 0.0.0.0 --port 8080
 ## 说明
 - 朗读（自动档）优先云端 → 在线人声（有道 / 百度公开接口）→ 打包在网页里的 Piper 本地神经语音（en_US-lessac-medium int8，22050Hz，模型与音素引擎均为本地推理，不联网）；浏览器不支持 WebAssembly / DecompressionStream 或加载失败时自动回退系统语音（Web Speech API），再不行用 meSpeak / eSpeak 轻量引擎（音色偏机械，GPL-3.0，`assets/tts/mespeak.js`）。系统语音与轻量引擎可在设置页手动选择。口语识别仍用浏览器的语音识别；在部分浏览器上可能不可用，此时对应按钮会提示。
 - 许可证：Piper 模型（rhasspy/piper-voices，MIT）、piper_phonemize / espeak-ng（GPL-3.0）、onnxruntime-web（MIT）；这些组件以独立文件形式随站点分发，未修改其源码（仅裁剪了 espeak-ng 数据文件）。
-- 学习记录保存在本机浏览器的 localStorage 里，换浏览器或清除数据会丢失。
+- 纯静态部署时学习记录保存在本机浏览器的 localStorage 里；用 `server.py` 部署并登录后，进度会同步到服务器账号（见下）。
+
+## 账号系统（多用户注册登录）
+
+用 `server.py` 部署时自动启用账号系统；纯静态托管（GitHub Pages / 本地文件）没有后端，保持无账号模式。
+
+- 每位用户用自己的用户名（3–32 位，中英文、数字、`_ . -`）和密码（至少 8 位）注册登录，学习进度按账号保存在服务器 SQLite 数据库，换设备登录同一账号即可继续；同一浏览器切换账号时进度互不串扰。旧版本无账号的本地进度会被第一个登录的账号认领。
+- 密码只以 PBKDF2-HMAC-SHA256 加盐哈希存储，会话 Cookie 为 HttpOnly，数据库里不保存明文密码；登录/注册有频率限制。设置页或侧栏可修改密码（改密后其他设备登录失效）和退出登录。
+- 数据库默认在 `./.verba.db`，可用环境变量 `VERBA_DB` 指定路径。**部署时务必把数据库放在持久卷上**（Docker 镜像已设 `VERBA_DB=/data/verba.db` 并声明 `/data` 卷，运行时挂载即可），否则重建容器/实例会丢失全部账号与进度。
+- 开放注册默认开启。自己和家人朋友建好账号后，建议设置 `VERBA_ALLOW_REGISTER=0` 关闭注册，避免陌生人注册占用资源。
+- 对外提供服务时请放在 HTTPS 反向代理（Nginx / Caddy 等）后面，并设置 `VERBA_COOKIE_SECURE=1`；不要把明文 HTTP 的登录页直接暴露到公网。
+- 接口：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`、`POST /api/auth/change-password`、`GET/PUT /api/state`（当前用户学习进度），未登录访问页面会跳转 `/login`，API 返回 401。`GET /healthz` 可作健康检查。
+- 测试：`.venv/bin/python -m unittest discover -s tests -v`。
+
+### 免费云部署（Render + Neon，0 元）
+
+适合个人使用：Render 免费 Web 服务 + Neon 免费 Postgres，账号与进度不随服务休眠丢失。
+
+1. 在 [Neon](https://neon.tech) 用 GitHub 登录，建一个免费项目，复制 **pooled** 连接串（形如 `postgresql://…-pooler.…/…?sslmode=require`）。Neon 免费档 1 GB 存储、不用绑卡，闲置自动休眠、查询时自动唤醒。
+2. 把本仓库推到 GitHub，在 [Render](https://render.com) 用 GitHub 登录，选择 New → Blueprint，选中仓库，Render 会读取根目录的 `render.yaml`；部署时把上一步的连接串填到 `DATABASE_URL`。
+3. 部署完成后打开 Render 给的 `https://verba-xxxx.onrender.com` 地址，注册自己的账号。
+4. 注册好后回到 Render 控制台，把环境变量 `VERBA_ALLOW_REGISTER` 改成 `0` 并重新部署，关闭开放注册。
+5. 注意：Render 免费服务闲置约 15 分钟会休眠，下次打开需等约 1 分钟唤醒；语音缓存也会随休眠清空，首次朗读稍慢。免费档政策可能变化，重要进度建议定期在设置页导出/备份数据库。
