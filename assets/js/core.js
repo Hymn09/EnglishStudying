@@ -4,7 +4,8 @@
 
   const V = (window.__VERBA__ = window.__VERBA__ || {});
   V.reg = function (key, data) { V[key] = data; };
-  const STORE_KEY = 'verba.state.v1';
+  // 登录后 auth.js 会给出本账号专属的存储键，每人的进度互不串扰
+  const STORE_KEY = (window.__VERBA_USER__ && window.__VERBA_USER__.storeKey) || 'verba.state.v1';
   const DAY = 86400000;
 
   /* ---------- 小工具 ---------- */
@@ -93,7 +94,12 @@
   let saveTimer = null;
   function flush() {
     clearTimeout(saveTimer); saveTimer = null;
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 忽略配额错误 */ }
+    const json = JSON.stringify(state);
+    try { localStorage.setItem(STORE_KEY, json); } catch (e) { /* 忽略配额错误 */ }
+    // 登录状态下同步到服务器账号，换设备登录同一账号可继续进度
+    if (window.__VERBA_SYNC_STATE__) {
+      try { window.__VERBA_SYNC_STATE__(json); } catch (e) { /* 同步失败不影响本地使用 */ }
+    }
   }
   function save() {
     clearTimeout(saveTimer);

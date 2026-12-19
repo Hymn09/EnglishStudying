@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>登录 · Verba 分级英语训练</title>
+<meta name="theme-color" content="#5b5bf0">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235b5bf0'/%3E%3Ctext x='16' y='22' font-family='Helvetica,Arial' font-size='18' font-weight='800' fill='white' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #eef0ff 0%, #f7f7fb 55%, #eafaf3 100%);
+    color: #1c1c28;
+  }
+  .card {
+    width: min(400px, 100%); background: #fff; border-radius: 20px;
+    padding: 32px 28px 26px; box-shadow: 0 18px 50px rgba(60, 60, 140, .14);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .brand-mark {
+    width: 44px; height: 44px; border-radius: 13px; background: #5b5bf0; color: #fff;
+    display: grid; place-items: center; font-size: 24px; font-weight: 800;
+  }
+  .brand-name { font-size: 24px; font-weight: 800; line-height: 1.1; }
+  .brand-sub { font-size: 13px; color: #7a7a8c; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 22px 0 18px;
+    background: #f0f0f6; border-radius: 12px; padding: 5px; }
+  .tabs button {
+    border: 0; background: transparent; padding: 9px 0; border-radius: 9px;
+    font-size: 15px; font-weight: 600; color: #6b6b7d; cursor: pointer;
+  }
+  .tabs button.on { background: #fff; color: #1c1c28; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  label { display: block; font-size: 13px; font-weight: 600; color: #55556a; margin: 14px 0 6px; }
+  input {
+    width: 100%; padding: 12px 14px; font-size: 16px; border: 1.5px solid #dddde8;
+    border-radius: 12px; outline: none; background: #fbfbfe;
+  }
+  input:focus { border-color: #5b5bf0; background: #fff; }
+  .submit {
+    width: 100%; margin-top: 22px; padding: 13px 0; border: 0; border-radius: 12px;
+    background: #5b5bf0; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  .submit:disabled { opacity: .55; cursor: wait; }
+  .error {
+    display: none; margin-top: 16px; padding: 10px 12px; border-radius: 10px;
+    background: #fdecec; color: #b3261e; font-size: 14px; line-height: 1.5;
+  }
+  .hint { margin-top: 16px; font-size: 12.5px; color: #8a8a9c; line-height: 1.6; text-align: center; }
+  @media (prefers-color-scheme: dark) {
+    body { background: linear-gradient(160deg, #17172b 0%, #101018 60%, #0d1a15 100%); color: #f2f2f8; }
+    .card { background: #1d1d2b; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+    .brand-sub, .hint { color: #9a9ab0; }
+    .tabs { background: #14141f; }
+    .tabs button { color: #9a9ab0; }
+    .tabs button.on { background: #2b2b3f; color: #fff; }
+    label { color: #b9b9cc; }
+    input { background: #14141f; border-color: #34344a; color: #fff; }
+    input:focus { background: #171726; }
+    .error { background: #3d1a1a; color: #ffb4ab; }
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">
+    <div class="brand-mark">V</div>
+    <div>
+      <div class="brand-name">Verba</div>
+      <div class="brand-sub">分级英语训练 · 每人独立账号与进度</div>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" id="tabLogin" class="on">登录</button>
+    <button type="button" id="tabRegister">注册</button>
+  </div>
+
+  <form id="authForm" novalidate>
+    <label for="username">用户名</label>
+    <input id="username" name="username" autocomplete="username" required
+           minlength="3" maxlength="32" placeholder="3–32 位，中英文、数字、_ . -">
+    <label for="password">密码</label>
+    <input id="password" name="password" type="password" required
+           minlength="8" maxlength="128" placeholder="至少 8 位">
+    <div id="confirmWrap" style="display:none">
+      <label for="confirm">确认密码</label>
+      <input id="confirm" type="password" minlength="8" maxlength="128" placeholder="再输入一次密码">
+    </div>
+    <div class="error" id="error" role="alert"></div>
+    <button class="submit" id="submitBtn" type="submit">登录</button>
+  </form>
+  <div class="hint">密码只以加盐哈希形式保存在服务器，学习进度会同步到你的账号。</div>
+</main>
+
+<script>
+(function () {
+  var mode = 'login';
+  var tabLogin = document.getElementById('tabLogin');
+  var tabRegister = document.getElementById('tabRegister');
+  var confirmWrap = document.getElementById('confirmWrap');
+  var password = document.getElementById('password');
+  var submitBtn = document.getElementById('submitBtn');
+  var errorBox = document.getElementById('error');
+
+  function setMode(next) {
+    mode = next;
+    tabLogin.classList.toggle('on', mode === 'login');
+    tabRegister.classList.toggle('on', mode === 'register');
+    confirmWrap.style.display = mode === 'register' ? '' : 'none';
+    password.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+    submitBtn.textContent = mode === 'register' ? '注册并进入' : '登录';
+    errorBox.style.display = 'none';
+  }
+  tabLogin.addEventListener('click', function () { setMode('login'); });
+  tabRegister.addEventListener('click', function () { setMode('register'); });
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.style.display = 'block';
+  }
+
+  function nextPath() {
+    var next = new URLSearchParams(location.search).get('next') || '/';
+    // 只允许站内路径，避免被构造成开放重定向
+    return next.charAt(0) === '/' && next.charAt(1) !== '/' ? next : '/';
+  }
+
+  // 已登录就直接进站
+  fetch('/api/auth/me', { headers: { 'X-Verba-Auth': '1' } })
+    .then(function (r) { if (r.ok) location.replace(nextPath()); })
+    .catch(function () {});
+
+  document.getElementById('authForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var username = document.getElementById('username').value.trim();
+    var pw = password.value;
+    if (mode === 'register' && pw !== document.getElementById('confirm').value) {
+      showError('两次输入的密码不一致');
+      return;
+    }
+    submitBtn.disabled = true;
+    submitBtn.textContent = mode === 'register' ? '注册中…' : '登录中…';
+    fetch('/api/auth/' + mode, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Verba-Auth': '1' },
+      body: JSON.stringify({ username: username, password: pw })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (r.ok) { location.replace(nextPath()); return; }
+        showError(data.error || '操作失败，请稍后再试');
+      });
+    }).catch(function () {
+      showError('连不上服务器，请检查网络后再试');
+    }).finally(function () {
+      submitBtn.disabled = false;
+      submitBtn.textContent = mode === 'register' ? '注册并进入' : '登录';
+    });
+  });
+})();
+</script>
+</body>
+</html>

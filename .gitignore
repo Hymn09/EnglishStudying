@@ -1,0 +1,10 @@
+# 用户数据库与会话（绝不能提交到仓库）
+.verba.db
+.verba.db-*
+*.db
+*.db-*
+
+# 语音缓存与本地环境
+.tts-cache/
+.venv/
+__pycache__/
